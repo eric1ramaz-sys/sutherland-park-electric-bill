@@ -2,48 +2,57 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Hallforest Hillhead Caravan Park | Electricity Tracker & Auditor</title>
-  <!-- Tailwind CSS CDN -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hallforest Electricity — Simple Bill Checker</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tesseract.js for automatic offline meter photo OCR -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#f0fdf4',
-              100: '#dcfce7',
-              600: '#16a34a',
-              700: '#15803d',
-              800: '#166534',
-              900: '#14532d',
-            }
-          }
-        }
-      }
-    }
-  </script>
   <style>
-    /* Print-specific layout: Hide controls, tips, and show only the receipt */
+    html {
+      font-size: 18px;
+    }
+    html.large-text {
+      font-size: 22px;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Make number input spinners unobtrusive while keeping large touch area */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.4;
+      height: 36px;
+    }
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
     @media print {
+      html, html.large-text {
+        font-size: 16px !important;
+      }
       body {
         background: #ffffff !important;
+        color: #000000 !important;
         padding: 0 !important;
         margin: 0 !important;
       }
       .no-print {
         display: none !important;
       }
-      .print-only-shadow {
+      #receiptCard {
         box-shadow: none !important;
-        border: 2px solid #0f172a !important;
-        width: 100% !important;
-        max-width: 100% !important;
+        border: 2px solid #000000 !important;
+        border-radius: 0 !important;
+        padding: 20px !important;
         margin: 0 !important;
-        padding: 24px !important;
+        width: 100% !important;
+      }
+      .print-total-banner {
+        background: #f1f5f9 !important;
+        color: #000000 !important;
+        border: 2px solid #000000 !important;
       }
       @page {
         margin: 1.2cm;
@@ -52,683 +61,1136 @@
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
+<body class="min-h-screen antialiased pb-14">
 
-  <!-- Top Navigation Bar -->
-  <header class="no-print bg-slate-900 text-white px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between">
-    <div class="flex items-center space-x-3">
-      <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-inner font-black text-sm">
-        ⚡
+  <!-- Top Header -->
+  <header class="no-print bg-white border-b-2 border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-12 h-12 rounded-2xl bg-green-700 text-white flex items-center justify-center text-2xl font-black shrink-0 shadow-sm" aria-hidden="true">
+          ⚡
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg font-extrabold text-slate-900 leading-tight truncate">Hallforest Electricity</h1>
+          <p class="text-sm font-medium text-slate-600 leading-tight">Simple Bill Checker</p>
+        </div>
       </div>
-      <div>
-        <h1 class="text-base font-bold tracking-tight">Hallforest Hillhead Caravan Park</h1>
-        <p class="text-[11px] text-emerald-400 font-medium">Resident Electricity Tracker & VAT Auditor</p>
-      </div>
-    </div>
-    <div class="flex items-center gap-2">
-      <a href="residents.html" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 px-3 py-2 rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition">
-        👥 All Residents Portal
-      </a>
-      <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow flex items-center gap-1.5 active:scale-95 transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-        </svg>
-        Print / PDF
+
+      <button
+        type="button"
+        id="btnLargeText"
+        onclick="toggleLargeText()"
+        aria-pressed="false"
+        class="min-h-[48px] px-3.5 py-2 rounded-xl border-2 border-blue-700 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-sm flex items-center gap-1.5 shrink-0 transition active:scale-95"
+      >
+        <span class="text-base font-black">Aa</span>
+        <span id="btnLargeTextLabel">Larger Text</span>
       </button>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto p-4 md:p-6 lg:py-8 space-y-6">
+  <main class="max-w-xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- VAT OVERCHARGE ALERT & CREDIT DEDUCTION BANNER -->
-    <div class="no-print bg-amber-500 text-slate-950 rounded-2xl p-5 shadow-sm border-2 border-amber-600/40 space-y-3">
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <span class="text-2xl">⚠️</span>
-          <div>
-            <h2 class="text-sm font-black uppercase tracking-wider text-amber-950">October VAT Discrepancy Detected</h2>
-            <p class="text-xs text-amber-950/80 font-medium">0% VAT should have applied starting this period. The park charged 5% VAT in error.</p>
-          </div>
-        </div>
-        <div class="bg-white/90 px-3 py-1.5 rounded-xl border border-amber-300 font-black text-sm text-red-600 shadow-sm shrink-0">
-          Overcharged: +£7.19
-        </div>
-      </div>
-
-      <div class="bg-white/80 rounded-xl p-3 text-xs text-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border border-amber-200">
+    <!-- STEP 1: PICK YOUR HOUSE & MONTH -->
+    <section class="no-print bg-white rounded-2xl border-2 border-slate-300 p-5 shadow-sm space-y-5" aria-labelledby="step1Title">
+      <div class="flex items-center gap-3 border-b border-slate-200 pb-3">
+        <span class="w-9 h-9 rounded-full bg-green-700 text-white font-black text-lg flex items-center justify-center shrink-0">1</span>
         <div>
-          <span class="font-bold text-slate-900">Park Billed:</span> £150.90 (with £7.19 VAT) • 
-          <span class="font-bold text-emerald-800">Correct 0% Bill:</span> £143.71
+          <h2 id="step1Title" class="text-xl font-extrabold text-slate-900 leading-snug">Pick Your House &amp; Month</h2>
+          <p class="text-sm text-slate-600">Everything stays private on your own phone or computer.</p>
         </div>
-        <label class="flex items-center gap-2 cursor-pointer font-bold text-emerald-900 bg-emerald-100 hover:bg-emerald-200 px-3 py-1.5 rounded-lg border border-emerald-300 transition">
-          <input type="checkbox" id="applyVatCredit" checked onchange="updateReceipt()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
-          <span>Apply -£7.19 Credit to November</span>
-        </label>
-      </div>
-
-      <!-- Park Manager Note Generator -->
-      <div class="flex items-center justify-between text-xs pt-1">
-        <button onclick="copyManagerNote()" class="text-amber-950 hover:text-black font-bold underline flex items-center gap-1.5 transition">
-          <span>📋 Copy short message to park manager explaining the £7.19 credit</span>
-        </button>
-        <span id="copiedToast" class="hidden text-emerald-900 font-bold bg-emerald-200 px-2 py-0.5 rounded">✓ Copied to clipboard!</span>
-      </div>
-    </div>
-
-    <!-- MONTH SELECTOR / 2026 ARCHIVE BAR -->
-    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2">
-      <div class="flex items-center justify-between mb-1">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-          <span>📅 Browse 2026 Statements</span>
-        </h3>
-        <span class="text-[11px] text-slate-400">Click any month to inspect or print</span>
-      </div>
-      <div class="flex flex-wrap gap-1.5" id="monthTabs">
-        <!-- Dynamically generated month buttons -->
-      </div>
-    </div>
-
-    <!-- QUICK ACTIONS & PHOTO SCAN -->
-    <div class="no-print bg-gradient-to-r from-emerald-800 to-slate-900 rounded-2xl p-5 text-white shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div>
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-2">
-          <span>⚡ Winter Tariff Active</span>
-          <span class="text-white/60">•</span>
-          <span>0% VAT Selected</span>
-        </div>
-        <h2 class="text-lg font-bold">November 2026 Live Meter Estimator</h2>
-        <p class="text-xs text-slate-300 max-w-xl mt-1 leading-relaxed">
-          October closed at <strong>6,490 kWh</strong>. Type your latest dial reading or take a photo to forecast your bill and verify there are no surprises.
-        </p>
-      </div>
-      <!-- Big Snap Photo Quick Action Button -->
-      <label for="meterPhotoInput" class="cursor-pointer bg-white hover:bg-emerald-50 text-slate-900 font-bold px-4 py-2.5 rounded-xl shadow-md text-sm flex items-center gap-2 transition active:scale-95 border-2 border-emerald-400 shrink-0">
-        <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        📸 Snap Meter Photo
-      </label>
-      <input type="file" id="meterPhotoInput" accept="image/*" capture="environment" class="hidden" onchange="handleMeterPhoto(event)" />
-    </div>
-
-    <!-- MAIN FORM: EASY ENTRY FOR RESIDENTS -->
-    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-6">
-      
-      <!-- Section 1: Pitch & Resident -->
-      <div>
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-          <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black flex items-center justify-center">1</span>
-            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800">Your Home & Period Details</h3>
-          </div>
-          <button onclick="loadMonth('Nov-26')" class="text-xs text-emerald-700 hover:underline font-semibold">Jump to Current Month (Nov-26)</button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Park</label>
-            <input id="inParkName" type="text" value="Hallforest Hillhead Caravan Park" class="w-full text-xs font-semibold rounded-xl border border-slate-300 p-2.5 outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">House / Pitch</label>
-            <input id="inHouseNo" type="text" placeholder="e.g. House 4 or Pitch 12" value="" class="w-full text-base font-black rounded-xl border border-slate-300 p-2 focus:ring-2 focus:ring-emerald-500 outline-none text-slate-900 bg-emerald-50/40" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Resident</label>
-            <input id="inResidentName" type="text" placeholder="Resident name (optional)" value="" class="w-full text-sm rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Billing Month</label>
-            <input id="inPeriod" type="text" value="Nov-26" class="w-full text-sm rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-emerald-900" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Section 2: Meter Readings -->
-      <div>
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-          <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black flex items-center justify-center">2</span>
-            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800">Meter Readings</h3>
-          </div>
-          <span class="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-full">Automatic calculation</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Previous Meter Reading</label>
-            <input id="inPrevReading" type="number" step="any" value="6490" class="w-full text-sm rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none" />
-            <p class="text-[11px] text-slate-400 mt-1">October closing reading</p>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between">
-              <span>Present Reading (Dial)</span>
-              <span class="text-[11px] text-emerald-600 font-normal">📸 Photo verified</span>
-            </label>
-            <input id="inPresReading" type="number" step="any" value="6650" class="w-full text-lg font-black rounded-xl border-2 border-emerald-500 p-2 focus:ring-2 focus:ring-emerald-500 outline-none text-slate-900 bg-white" />
-            <p class="text-[11px] text-slate-400 mt-1">Current dial number</p>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Days in Period</label>
-            <input id="inDays" type="number" value="30" class="w-full text-sm rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Section 3: Payment & Dates -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
-          <select id="inPaymentStatus" class="w-full text-sm font-semibold rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none">
-            <option value="PENDING">PENDING (In Progress)</option>
-            <option value="PAID">PAID</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Bill / Statement Date</label>
-          <input id="inPaymentDate" type="text" value="07/11/2026" class="w-full text-sm rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
-          <select id="inPaymentMethod" class="w-full text-sm rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none">
-            <option value="Bank Transfer">Bank Transfer</option>
-            <option value="Cash">Cash</option>
-            <option value="Debit Card">Debit Card</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Section 4: Collapsible Park Rate & Default Charges Settings -->
-      <details class="group border border-slate-200 rounded-xl overflow-hidden transition">
-        <summary class="cursor-pointer bg-slate-50 hover:bg-slate-100 p-3.5 text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center justify-between select-none">
-          <span class="flex items-center gap-2">
-            <span>⚙️ Park Tariff Formula & VAT Settings</span>
-            <span class="text-[10px] font-normal text-slate-500 lowercase">(exact Hallforest 17-house distribution)</span>
-          </span>
-          <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
-        </summary>
-        <div class="p-4 bg-white grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 border-t border-slate-200">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Electricity Rate (£ / kWh)</label>
-            <input id="inUnitRate" type="number" step="0.001" value="0.248" class="w-full text-xs rounded-lg border border-slate-300 p-2 focus:ring-2 focus:ring-emerald-500 outline-none" />
-            <p class="text-[10px] text-slate-400 mt-0.5">Park tariff: 24.8p per kWh</p>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Standing Monthly Fee (£)</label>
-            <input id="inStandingCharge" type="number" step="0.01" value="14.44" class="w-full text-xs rounded-lg border border-slate-300 p-2 focus:ring-2 focus:ring-emerald-500 outline-none" />
-            <p class="text-[10px] text-slate-400 mt-0.5">30 days @ £8.181 ÷ 17 houses</p>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Capacity Charge 15 kVA (£)</label>
-            <input id="inCapacityCharge" type="number" step="0.01" value="3.68" class="w-full text-xs rounded-lg border border-slate-300 p-2 focus:ring-2 focus:ring-emerald-500 outline-none" />
-            <p class="text-[10px] text-slate-400 mt-0.5">30 days × 15 × £13.90 ÷ 1700</p>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-              <span>VAT Rate (%)</span>
-              <span class="text-emerald-700 text-[10px] font-bold">0% Active</span>
-            </label>
-            <input id="inVatRate" type="number" step="0.1" value="0" class="w-full text-xs rounded-lg border border-emerald-400 p-2 focus:ring-2 focus:ring-emerald-500 outline-none font-bold bg-emerald-50/50" />
-            <p class="text-[10px] text-slate-400 mt-0.5">Correct zero rate for winter</p>
-          </div>
-        </div>
-      </details>
-
-    </div>
-
-    <!-- 2026 VISUAL CONSUMPTION TIMELINE (No-print) -->
-    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <span>📊 2026 Monthly Consumption Trend</span>
-          </h3>
-          <p class="text-xs text-slate-500">Visual check across all 11 months to see heating vs summer baseline</p>
-        </div>
-        <div id="usageBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-          Moderate Winter Usage
-        </div>
-      </div>
-
-      <!-- 11-Month Visual Timeline Bars -->
-      <div class="space-y-2 pt-1" id="historyBarsContainer">
-        <!-- Dynamically rendered monthly bars -->
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 text-xs">
-        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <span class="text-slate-400 block font-medium">Summer Low (May)</span>
-          <span class="text-base font-bold text-slate-800">183 kWh (£67.31)</span>
-        </div>
-        <div class="bg-amber-50/60 p-3 rounded-xl border border-amber-200">
-          <span class="text-amber-800 block font-medium">Autumn Heating (Oct)</span>
-          <span class="text-base font-bold text-amber-950">504 kWh (£143.71)</span>
-        </div>
-        <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200 col-span-2 sm:col-span-1">
-          <span class="text-emerald-700 block font-medium">Current Month Estimate</span>
-          <span class="text-base font-bold text-emerald-900" id="statNovEstimate">~160 kWh</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- LIVE RECEIPT PREVIEW (What gets printed / saved to PDF) -->
-    <div id="receiptCard" class="print-only-shadow bg-white rounded-2xl shadow-md border-2 border-slate-900 p-6 md:p-8 relative overflow-hidden">
-
-      <!-- Header block matching official bill format -->
-      <div class="border-2 border-slate-900 bg-emerald-50/70 p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-slate-900">
-        <div class="flex items-center gap-3">
-          <span class="font-bold text-sm tracking-wide uppercase">House / Pitch:</span>
-          <span id="outHouseNo" class="text-2xl font-black bg-white px-3 py-0.5 border-2 border-slate-900 rounded-lg text-emerald-900 shadow-sm">-</span>
-        </div>
-        <div class="sm:text-right">
-          <p id="outParkName" class="font-black text-lg leading-snug tracking-tight text-slate-900">Hallforest Hillhead Caravan Park</p>
-          <p id="outParkLocation" class="text-xs text-slate-600 font-medium">Kintore, AB51 0YX • Electricity Statement</p>
-        </div>
-      </div>
-
-      <!-- Bill Overview Info Grid -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-6 border-b border-slate-200 pb-4">
-        <div>
-          <span class="text-slate-400 block font-medium">Billing Period</span>
-          <span id="outPeriod" class="font-bold text-slate-800 text-sm">Nov-26</span>
-        </div>
-        <div>
-          <span class="text-slate-400 block font-medium">Period Duration</span>
-          <span id="outDays" class="font-bold text-slate-800 text-sm">30 Days</span>
-        </div>
-        <div>
-          <span class="text-slate-400 block font-medium">Electricity Tariff</span>
-          <span id="outUnitRate" class="font-bold text-slate-800 text-sm">£0.248 / kWh</span>
-        </div>
-        <div>
-          <span class="text-slate-400 block font-medium">Resident</span>
-          <span id="outResident" class="font-bold text-slate-800 text-sm">Resident</span>
-        </div>
-      </div>
-
-      <!-- Meter Calculation Table -->
-      <div class="overflow-x-auto mb-6">
-        <table class="w-full text-left text-sm border-collapse border border-slate-300">
-          <thead>
-            <tr class="bg-slate-100 text-slate-900 border-b border-slate-300 text-xs uppercase font-bold tracking-wider">
-              <th class="p-2.5 border border-slate-300">Description</th>
-              <th class="p-2.5 border border-slate-300 text-center">Meter / Basis</th>
-              <th class="p-2.5 border border-slate-300 text-right">Calculation</th>
-              <th class="p-2.5 border border-slate-300 text-right">Amount (£)</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-200 text-slate-700">
-            <tr>
-              <td class="p-2.5 border border-slate-300 font-semibold text-slate-900">Electricity Units Used</td>
-              <td class="p-2.5 border border-slate-300 text-center text-xs">
-                <span id="outPresReading">6650</span> - <span id="outPrevReading">6490</span>
-              </td>
-              <td class="p-2.5 border border-slate-300 text-right text-xs">
-                <span id="outUnitsUsed">160</span> kWh @ £<span id="outTableRate">0.248</span>
-              </td>
-              <td class="p-2.5 border border-slate-300 text-right font-bold text-slate-900">
-                £<span id="outUnitsCost">39.68</span>
-              </td>
-            </tr>
-            <tr>
-              <td class="p-2.5 border border-slate-300 font-medium">Standard Standing Charge</td>
-              <td class="p-2.5 border border-slate-300 text-center text-xs">1/17th Share of Park Supply</td>
-              <td class="p-2.5 border border-slate-300 text-right text-xs"><span id="outDaysStand">30</span> days @ £8.181 ÷ 17</td>
-              <td class="p-2.5 border border-slate-300 text-right font-semibold text-slate-900">
-                £<span id="outStanding">14.44</span>
-              </td>
-            </tr>
-            <tr>
-              <td class="p-2.5 border border-slate-300 font-medium">Capacity Charge (15 kVA)</td>
-              <td class="p-2.5 border border-slate-300 text-center text-xs">Sub-Station Distribution</td>
-              <td class="p-2.5 border border-slate-300 text-right text-xs">15kVA × £13.90 ÷ 1700</td>
-              <td class="p-2.5 border border-slate-300 text-right font-semibold text-slate-900">
-                £<span id="outCapacity">3.68</span>
-              </td>
-            </tr>
-            <!-- Optional VAT Adjustment Row -->
-            <tr id="vatAdjustmentRow" class="bg-amber-50/60 font-semibold text-emerald-900">
-              <td class="p-2.5 border border-slate-300">
-                <span>October VAT Adjustment Credit</span>
-                <span class="block text-[11px] text-slate-500 font-normal">Rebate for 5% VAT erroneously charged on October bill</span>
-              </td>
-              <td class="p-2.5 border border-slate-300 text-center text-xs">Overcharge Credit</td>
-              <td class="p-2.5 border border-slate-300 text-right text-xs">Rebate</td>
-              <td class="p-2.5 border border-slate-300 text-right font-bold text-emerald-800">
-                -£7.19
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Financial Totals Block -->
-      <div class="flex flex-col sm:flex-row justify-between items-start gap-4 mb-6">
-        <div class="text-xs text-slate-500 max-w-xs space-y-1">
-          <p class="italic">* Capacity charge based on 15 kVA distribution capacity divided across 17 houses.</p>
-          <p>Payment method: <span id="outPayMethod" class="font-semibold text-slate-800">Bank Transfer</span></p>
-          <p>Statement Date: <span id="outReceiptDate" class="font-semibold text-slate-800">07/11/2026</span></p>
-          <p id="vatNotice" class="text-emerald-700 font-bold">✓ 0% VAT Active (Relief Period)</p>
-        </div>
-
-        <div class="w-full sm:w-72 space-y-2 text-sm bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <div class="flex justify-between text-slate-600">
-            <span>Period Subtotal:</span>
-            <span class="font-bold">£<span id="outSubTotal">57.80</span></span>
-          </div>
-          <div class="flex justify-between text-slate-600">
-            <span>VAT (<span id="outVatRate">0</span>%):</span>
-            <span class="font-bold">£<span id="outVatTotal">0.00</span></span>
-          </div>
-          <div id="summaryCreditRow" class="flex justify-between text-emerald-800 font-semibold">
-            <span>Oct VAT Credit:</span>
-            <span>-£7.19</span>
-          </div>
-          <div class="border-t-2 border-slate-300 pt-2 flex justify-between text-base font-black text-slate-900">
-            <span>Net Payable:</span>
-            <span class="text-emerald-700 text-xl">£<span id="outGrandTotal">50.61</span></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Stamp / Paid Signature Area -->
-      <div id="paidStampContainer" class="flex items-center justify-end pt-2">
-        <div class="border-4 border-amber-600 text-amber-600 font-black rounded-xl px-5 py-2 text-center uppercase tracking-widest -rotate-6 select-none inline-block shadow-sm">
-          <div class="text-xl leading-tight" id="outStampText">PENDING</div>
-          <div class="text-[10px] tracking-normal font-sans font-bold" id="outStampDate">IN PROGRESS</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Print Action Footer for Mobile screens -->
-    <div class="no-print pt-2 pb-12 text-center">
-      <button onclick="window.print()" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 px-8 rounded-xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2 mx-auto">
-        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-        </svg>
-        Print or Save PDF Statement
-      </button>
-      <p class="text-xs text-slate-400 mt-2">Saved directly on your computer or phone.</p>
-    </div>
-
-  </main>
-
-  <!-- POP-UP CONFIRMATION MODAL FOR METER PHOTO OCR -->
-  <div id="ocrModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-          <span>📸 Choose Your Meter Reading</span>
-        </h3>
-        <button onclick="closeOcrModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
       </div>
 
       <div class="space-y-4">
-        <!-- Photo Preview with Target Focus Guide -->
-        <div class="relative w-full h-48 bg-slate-100 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center">
-          <img id="ocrPreviewImg" src="" alt="Meter dial preview" class="w-full h-full object-contain" />
-          <div id="ocrLoadingSpinner" class="hidden absolute inset-0 bg-white/95 flex flex-col items-center justify-center gap-3">
-            <div class="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-            <p class="text-sm font-bold text-slate-800">Scanning meter face & dials...</p>
-            <p class="text-xs text-slate-500">Filtering out serial numbers, barcodes & voltages</p>
-          </div>
-        </div>
-
-        <!-- Detected Candidates Tap Buttons -->
-        <div id="ocrCandidateSection" class="space-y-2">
-          <p class="text-xs font-bold text-slate-700">Numbers detected on your meter — tap yours:</p>
-          <div id="ocrCandidatesList" class="flex flex-wrap gap-2 justify-center">
-            <!-- Dynamically populated candidate buttons -->
-          </div>
-        </div>
-
-        <!-- Primary Verified Input Box -->
-        <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 text-center">
-          <label class="block text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            Selected Reading for Your Bill:
+        <div>
+          <label for="selHouse" class="block text-base font-bold text-slate-900 mb-2">
+            Your House Number
           </label>
-          <input id="ocrDetectedInput" type="number" step="any" placeholder="e.g. 6650" class="w-full text-center text-3xl font-black text-slate-900 bg-white border border-emerald-300 rounded-xl py-2 outline-none focus:ring-2 focus:ring-emerald-600 shadow-inner" />
-          <p class="text-[11px] text-slate-500 mt-1.5">You can tap a suggested number above or type directly in this box.</p>
+          <select
+            id="selHouse"
+            onchange="onHouseChange()"
+            class="w-full min-h-[56px] px-4 py-3 text-lg font-bold text-slate-900 bg-slate-50 border-2 border-slate-400 rounded-xl focus:border-green-700 focus:ring-2 focus:ring-green-600/30 outline-none"
+          >
+            <!-- Populated by JS: House 1 to House 17 -->
+          </select>
+        </div>
+
+        <div>
+          <label for="selMonth" class="block text-base font-bold text-slate-900 mb-2">
+            Which Month Is This Bill For?
+          </label>
+          <select
+            id="selMonth"
+            onchange="onMonthChange()"
+            class="w-full min-h-[56px] px-4 py-3 text-lg font-bold text-slate-900 bg-slate-50 border-2 border-slate-400 rounded-xl focus:border-green-700 focus:ring-2 focus:ring-green-600/30 outline-none"
+          >
+            <!-- Populated by JS: January 2026 to December 2027 -->
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: ENTER YOUR METER NUMBERS -->
+    <section class="no-print bg-white rounded-2xl border-2 border-slate-300 p-5 shadow-sm space-y-5" aria-labelledby="step2Title">
+      <div class="flex items-center gap-3 border-b border-slate-200 pb-3">
+        <span class="w-9 h-9 rounded-full bg-green-700 text-white font-black text-lg flex items-center justify-center shrink-0">2</span>
+        <div>
+          <h2 id="step2Title" class="text-xl font-extrabold text-slate-900 leading-snug">Enter Your Meter Numbers</h2>
+          <p class="text-sm text-slate-600">Type the black-and-white numbers only (ignore red digits).</p>
         </div>
       </div>
 
-      <!-- Action Buttons -->
-      <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-        <button onclick="closeOcrModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 px-4 rounded-xl text-sm transition">
-          Retake Photo
+      <div class="space-y-5">
+        <div>
+          <label for="inPrev" class="block text-base font-bold text-slate-900 mb-1">
+            Old Reading
+          </label>
+          <p class="text-sm text-slate-600 mb-2">Number from your last bill</p>
+          <input
+            id="inPrev"
+            type="number"
+            inputmode="decimal"
+            step="any"
+            min="0"
+            placeholder="e.g. 6490"
+            oninput="onReadingsInput()"
+            class="w-full min-h-[58px] px-4 py-3 text-2xl font-black text-slate-900 bg-slate-50 border-2 border-slate-400 rounded-xl focus:bg-white focus:border-green-700 focus:ring-2 focus:ring-green-600/30 outline-none"
+          />
+          <p id="prevAutoNote" class="hidden mt-2 text-sm font-semibold text-green-800 bg-green-50 border border-green-300 rounded-xl px-3 py-2"></p>
+        </div>
+
+        <div>
+          <label for="inPres" class="block text-base font-bold text-slate-900 mb-1">
+            New Reading
+          </label>
+          <p class="text-sm text-slate-600 mb-2">Number on your meter today (ignore red digits)</p>
+          <input
+            id="inPres"
+            type="number"
+            inputmode="decimal"
+            step="any"
+            min="0"
+            placeholder="e.g. 6650"
+            oninput="onReadingsInput()"
+            class="w-full min-h-[58px] px-4 py-3 text-2xl font-black text-slate-900 bg-white border-2 border-green-700 rounded-xl focus:ring-2 focus:ring-green-600/30 outline-none shadow-sm"
+          />
+        </div>
+      </div>
+
+      <!-- Plain-English Usage Summary / Warning -->
+      <div id="usageSummaryBox" class="hidden rounded-xl p-4 border-2 text-base font-bold"></div>
+
+      <!-- Optional Camera Photo Helper -->
+      <div class="pt-1">
+        <label
+          for="meterPhotoInput"
+          class="cursor-pointer w-full min-h-[54px] px-4 py-3 rounded-xl border-2 border-blue-700 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-base flex items-center justify-center gap-2 transition active:scale-95"
+        >
+          <span aria-hidden="true">📷</span>
+          <span>Take a Photo of Your Meter</span>
+        </label>
+        <input
+          type="file"
+          id="meterPhotoInput"
+          accept="image/*"
+          capture="environment"
+          class="hidden"
+          onchange="handleMeterPhoto(event)"
+        />
+        <p class="text-sm text-slate-600 text-center mt-2">
+          Optional: helps you zoom in on your meter or read the number automatically.
+        </p>
+      </div>
+    </section>
+
+    <!-- STEP 3: YOUR ESTIMATED BILL -->
+    <section aria-labelledby="step3Title" class="space-y-4">
+      <div id="receiptCard" class="bg-white rounded-2xl border-2 border-slate-400 p-5 shadow-sm space-y-5">
+        <div class="flex items-center gap-3 border-b border-slate-200 pb-3 no-print">
+          <span class="w-9 h-9 rounded-full bg-green-700 text-white font-black text-lg flex items-center justify-center shrink-0">3</span>
+          <div>
+            <h2 id="step3Title" class="text-xl font-extrabold text-slate-900 leading-snug">Your Estimated Bill</h2>
+            <p class="text-sm text-slate-600">Updated automatically as you type.</p>
+          </div>
+        </div>
+
+        <!-- Calm Empty / Incomplete Prompt -->
+        <div id="emptyBillPrompt" class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl p-6 text-center space-y-2">
+          <p class="text-lg font-bold text-slate-800">Ready when you are</p>
+          <p class="text-base text-slate-600">Type your two meter numbers in Step 2 to see your estimated bill.</p>
+        </div>
+
+        <!-- Valid Bill Breakdown -->
+        <div id="billDetails" class="hidden space-y-5">
+          <!-- House & Month Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b-2 border-slate-200 pb-3">
+            <div>
+              <p class="text-sm font-bold uppercase tracking-wide text-slate-600">Hallforest Hillhead Caravan Park</p>
+              <h3 id="recHouse" class="text-2xl font-black text-slate-900">Your Home</h3>
+            </div>
+            <div class="sm:text-right">
+              <p id="recMonthLabel" class="text-lg font-extrabold text-slate-900">December 2026</p>
+              <p id="recDaysLabel" class="text-sm font-semibold text-slate-600">31 days</p>
+            </div>
+          </div>
+
+          <!-- Dual Payment Cards: Without VAT & With VAT -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="print-total-banner bg-slate-900 text-white rounded-2xl p-5 text-center space-y-1 shadow-sm">
+              <p class="text-sm font-bold uppercase tracking-wide opacity-95">Payment WITHOUT VAT</p>
+              <p id="recTotalNoVatHero" class="text-4xl font-black tracking-tight">£0.00</p>
+              <p class="text-sm font-medium opacity-90 pt-0.5">Electricity + park fixed charges</p>
+            </div>
+
+            <div class="print-total-banner bg-green-700 text-white rounded-2xl p-5 text-center space-y-1 shadow-sm">
+              <p id="recWithVatHeroLabel" class="text-sm font-bold uppercase tracking-wide opacity-95">Payment WITH 5% VAT</p>
+              <p id="recTotalWithVatHero" class="text-4xl font-black tracking-tight">£0.00</p>
+              <p id="recWithVatHeroSub" class="text-sm font-medium opacity-90 pt-0.5">Includes £0.00 VAT</p>
+            </div>
+          </div>
+
+          <p id="recReadingsLine" class="text-center text-base font-bold text-slate-700 bg-slate-100 rounded-xl py-2.5 px-4">
+            Meter: 0 → 0 (0 units)
+          </p>
+
+          <!-- Simple 5-Row Breakdown -->
+          <div class="divide-y-2 divide-slate-200 border-2 border-slate-200 rounded-xl overflow-hidden">
+            <div class="p-4 flex items-center justify-between gap-3 bg-white">
+              <div>
+                <p class="text-base font-bold text-slate-900">
+                  Electricity used
+                </p>
+                <p id="recUnitsSub" class="text-sm text-slate-600">0 units × 24.8p</p>
+              </div>
+              <p id="recUnitsCost" class="text-xl font-extrabold text-slate-900 shrink-0">£0.00</p>
+            </div>
+
+            <div class="p-4 flex items-center justify-between gap-3 bg-white">
+              <div>
+                <p id="recFixedTitle" class="text-base font-bold text-slate-900">
+                  Park fixed charges (30 days)
+                </p>
+                <p id="recFixedSub" class="text-sm text-slate-600">Standing £14.44 + Supply £3.68</p>
+              </div>
+              <p id="recFixedCost" class="text-xl font-extrabold text-slate-900 shrink-0">£18.12</p>
+            </div>
+
+            <div class="p-4 flex items-center justify-between gap-3 bg-slate-100">
+              <p class="text-base font-black text-slate-900">Total WITHOUT VAT</p>
+              <p id="recTotalNoVatBottom" class="text-xl font-black text-slate-900 shrink-0">£0.00</p>
+            </div>
+
+            <div id="recVatRow" class="p-4 flex items-center justify-between gap-3 bg-white">
+              <div>
+                <p id="recVatTitle" class="text-base font-bold text-slate-900">VAT (5%)</p>
+                <p class="text-sm text-slate-600">Standard domestic electricity VAT</p>
+              </div>
+              <p id="recVatCost" class="text-xl font-extrabold text-slate-900 shrink-0">£0.00</p>
+            </div>
+
+            <div class="p-4 flex items-center justify-between gap-3 bg-green-50">
+              <p id="recTotalWithVatBottomLabel" class="text-lg font-black text-slate-900">Total WITH 5% VAT</p>
+              <p id="recTotalWithVatBottom" class="text-2xl font-black text-green-800 shrink-0">£0.00</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Big Action Buttons -->
+      <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          type="button"
+          onclick="shareOrCopyBill()"
+          class="min-h-[56px] px-5 py-3.5 rounded-xl bg-green-700 hover:bg-green-800 text-white font-extrabold text-base shadow-sm flex items-center justify-center gap-2 transition active:scale-95"
+        >
+          <span aria-hidden="true">💬</span>
+          <span>Share / Copy Bill</span>
         </button>
-        <button onclick="confirmOcrReading()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl text-sm shadow transition active:scale-95 flex items-center justify-center gap-1.5">
-          <span>✓ Use This Reading</span>
+
+        <button
+          type="button"
+          onclick="window.print()"
+          class="min-h-[56px] px-5 py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-base shadow-sm flex items-center justify-center gap-2 transition active:scale-95"
+        >
+          <span aria-hidden="true">🖨️</span>
+          <span>Print / Save PDF</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- COLLAPSIBLE: PARK RATES & VAT (ALREADY SET UP) -->
+    <details class="no-print bg-white rounded-2xl border-2 border-slate-300 shadow-sm overflow-hidden group">
+      <summary class="cursor-pointer min-h-[58px] px-5 py-4 flex items-center justify-between gap-3 bg-slate-50 hover:bg-slate-100 transition select-none">
+        <span class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <span aria-hidden="true">⚙️</span>
+          <span>Park Rates &amp; VAT (Already Set Up)</span>
+        </span>
+        <span class="text-sm font-bold text-blue-700 shrink-0 group-open:hidden">Open ▼</span>
+        <span class="text-sm font-bold text-blue-700 shrink-0 hidden group-open:inline">Close ▲</span>
+      </summary>
+
+      <div class="p-5 border-t-2 border-slate-200 space-y-4">
+        <p class="text-sm text-slate-600">
+          These Hallforest park rates are already filled in for you. Only change them if the park updates its prices.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="inUnitRate" class="block text-sm font-bold text-slate-900 mb-1">Electricity Price (£ per unit)</label>
+            <input
+              id="inUnitRate"
+              type="number"
+              inputmode="decimal"
+              step="0.001"
+              min="0"
+              oninput="onRatesInput()"
+              class="w-full min-h-[52px] px-3.5 py-2 text-lg font-bold text-slate-900 bg-slate-50 border-2 border-slate-300 rounded-xl focus:border-blue-700 outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="inVatRate" class="block text-sm font-bold text-slate-900 mb-1">VAT Rate (%)</label>
+            <input
+              id="inVatRate"
+              type="number"
+              inputmode="decimal"
+              step="0.1"
+              min="0"
+              oninput="onRatesInput()"
+              class="w-full min-h-[52px] px-3.5 py-2 text-lg font-bold text-slate-900 bg-slate-50 border-2 border-slate-300 rounded-xl focus:border-blue-700 outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="inDays" class="block text-sm font-bold text-slate-900 mb-1">Days in Bill</label>
+            <input
+              id="inDays"
+              type="number"
+              inputmode="numeric"
+              step="1"
+              min="1"
+              max="62"
+              oninput="onDaysInput()"
+              class="w-full min-h-[52px] px-3.5 py-2 text-lg font-bold text-slate-900 bg-slate-50 border-2 border-slate-300 rounded-xl focus:border-blue-700 outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="inStanding" class="block text-sm font-bold text-slate-900 mb-1">Monthly Standing Fee (£)</label>
+            <input
+              id="inStanding"
+              type="number"
+              inputmode="decimal"
+              step="0.01"
+              min="0"
+              oninput="onFeeOverrideInput()"
+              class="w-full min-h-[52px] px-3.5 py-2 text-lg font-bold text-slate-900 bg-slate-50 border-2 border-slate-300 rounded-xl focus:border-blue-700 outline-none"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="inCapacity" class="block text-sm font-bold text-slate-900 mb-1">Monthly Supply / Capacity Fee (£)</label>
+            <input
+              id="inCapacity"
+              type="number"
+              inputmode="decimal"
+              step="0.01"
+              min="0"
+              oninput="onFeeOverrideInput()"
+              class="w-full min-h-[52px] px-3.5 py-2 text-lg font-bold text-slate-900 bg-slate-50 border-2 border-slate-300 rounded-xl focus:border-blue-700 outline-none"
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="resetParkDefaults()"
+          class="w-full min-h-[52px] px-4 py-3 rounded-xl border-2 border-slate-400 bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-base transition active:scale-95"
+        >
+          ↺ Reset to Park Defaults
+        </button>
+      </div>
+    </details>
+
+    <!-- COLLAPSIBLE: PAST MONTHS SAVED ON THIS PHONE -->
+    <details class="no-print bg-white rounded-2xl border-2 border-slate-300 shadow-sm overflow-hidden group">
+      <summary class="cursor-pointer min-h-[58px] px-5 py-4 flex items-center justify-between gap-3 bg-slate-50 hover:bg-slate-100 transition select-none">
+        <span class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <span aria-hidden="true">📁</span>
+          <span>Past Months Saved on This Phone</span>
+        </span>
+        <span class="text-sm font-bold text-blue-700 shrink-0 group-open:hidden">Open ▼</span>
+        <span class="text-sm font-bold text-blue-700 shrink-0 hidden group-open:inline">Close ▲</span>
+      </summary>
+
+      <div class="p-5 border-t-2 border-slate-200 space-y-5">
+        <!-- Optional Paper Bill Photo Vault for current selected house & month -->
+        <div class="bg-slate-50 border border-slate-300 rounded-xl p-4 space-y-3">
+          <p class="text-base font-bold text-slate-900">
+            Paper bill photo for <span id="vaultMonthLabel">this month</span>
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <label
+              for="paperBillInput"
+              class="cursor-pointer flex-1 min-h-[52px] px-4 py-3 rounded-xl border-2 border-blue-700 bg-white hover:bg-blue-50 text-blue-800 font-bold text-base flex items-center justify-center gap-2 transition active:scale-95"
+            >
+              <span aria-hidden="true">📷</span>
+              <span>Save Photo of Paper Bill</span>
+            </label>
+            <input
+              type="file"
+              id="paperBillInput"
+              accept="image/*"
+              capture="environment"
+              class="hidden"
+              onchange="handlePaperBillPhoto(event)"
+            />
+            <button
+              type="button"
+              id="btnDeletePaperPhoto"
+              onclick="deletePaperBillPhoto()"
+              class="hidden min-h-[52px] px-4 py-3 rounded-xl border-2 border-red-300 bg-red-50 hover:bg-red-100 text-red-800 font-bold text-base transition active:scale-95"
+            >
+              Remove Photo
+            </button>
+          </div>
+
+          <div id="paperPhotoPreviewBox" class="hidden rounded-xl overflow-hidden border-2 border-slate-300 bg-white">
+            <img
+              id="paperPhotoImg"
+              src=""
+              alt="Saved paper bill"
+              onclick="openFullscreenPhoto()"
+              class="w-full h-48 object-cover object-top cursor-pointer"
+            />
+            <button
+              type="button"
+              onclick="openFullscreenPhoto()"
+              class="w-full min-h-[48px] bg-slate-900 text-white font-bold text-sm px-4 py-2 text-center"
+            >
+              🔍 Tap to View Full Screen
+            </button>
+          </div>
+        </div>
+
+        <!-- Saved Months List -->
+        <div class="space-y-2.5">
+          <h3 class="text-base font-bold text-slate-900">
+            Saved bills for <span id="historyHouseLabel">your house</span>
+          </h3>
+          <div id="historyList" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- COLLAPSIBLE: QUICK HELP -->
+    <details class="no-print bg-white rounded-2xl border-2 border-slate-300 shadow-sm overflow-hidden group">
+      <summary class="cursor-pointer min-h-[58px] px-5 py-4 flex items-center justify-between gap-3 bg-slate-50 hover:bg-slate-100 transition select-none">
+        <span class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <span aria-hidden="true">❓</span>
+          <span>Quick Help</span>
+        </span>
+        <span class="text-sm font-bold text-blue-700 shrink-0 group-open:hidden">Open ▼</span>
+        <span class="text-sm font-bold text-blue-700 shrink-0 hidden group-open:inline">Close ▲</span>
+      </summary>
+
+      <div class="p-5 border-t-2 border-slate-200">
+        <ul class="space-y-3 text-base text-slate-800 list-disc pl-5">
+          <li>
+            <strong>Reading your meter:</strong> Write down the black-and-white numbers from left to right. You can ignore any red digits or numbers after a decimal point.
+          </li>
+          <li>
+            <strong>Your privacy:</strong> Nothing is sent over the internet. Your house number, readings, and any photos stay strictly on your own phone or computer.
+          </li>
+          <li>
+            <strong>About this estimate:</strong> This tool shows both totals — one without VAT and one with 5% VAT — using the standard Hallforest 17-house tariff so you can check your electricity cost either way.
+          </li>
+        </ul>
+      </div>
+    </details>
+
+  </main>
+
+  <!-- METER PHOTO & NUMBER PICKER MODAL -->
+  <div id="ocrModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="ocrModalTitle">
+    <div class="bg-white rounded-2xl border-2 border-slate-300 max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 id="ocrModalTitle" class="text-xl font-extrabold text-slate-900">Your Meter Photo</h3>
+        <button
+          type="button"
+          onclick="closeOcrModal()"
+          aria-label="Close photo window"
+          class="min-w-[48px] min-h-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-2xl font-black flex items-center justify-center"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="relative w-full h-52 bg-slate-100 rounded-xl border-2 border-slate-300 overflow-hidden flex items-center justify-center">
+        <img id="ocrPreviewImg" src="" alt="Preview of your electricity meter" class="w-full h-full object-contain" />
+        <div id="ocrLoadingSpinner" class="hidden absolute inset-0 bg-white/95 flex flex-col items-center justify-center gap-3 p-4 text-center">
+          <div class="w-10 h-10 border-4 border-green-700 border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-base font-bold text-slate-900">Reading numbers from your photo...</p>
+          <p class="text-sm text-slate-600">This only takes a few seconds.</p>
+        </div>
+      </div>
+
+      <div id="ocrCandidatesWrap" class="hidden space-y-2">
+        <p class="text-sm font-bold text-slate-800">Numbers spotted on your meter — tap yours:</p>
+        <div id="ocrCandidatesList" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div class="bg-green-50 border-2 border-green-700 rounded-2xl p-4 space-y-2">
+        <label for="ocrDetectedInput" class="block text-base font-bold text-slate-900 text-center">
+          Meter Number to Use
+        </label>
+        <input
+          id="ocrDetectedInput"
+          type="number"
+          inputmode="decimal"
+          step="any"
+          placeholder="Type number from photo"
+          class="w-full min-h-[60px] text-center text-3xl font-black text-slate-900 bg-white border-2 border-slate-400 rounded-xl px-3 py-2 outline-none focus:border-green-700"
+        />
+        <p class="text-sm text-slate-700 text-center">
+          Look at the photo above and check or type your number here.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button
+          type="button"
+          onclick="closeOcrModal()"
+          class="min-h-[54px] px-4 py-3 rounded-xl border-2 border-slate-400 bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-base"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onclick="confirmOcrReading()"
+          class="min-h-[54px] px-4 py-3 rounded-xl bg-green-700 hover:bg-green-800 text-white font-extrabold text-base shadow-sm"
+        >
+          ✓ Use This Number
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Interactive Live Update & Calculation Script -->
+  <!-- FULLSCREEN PAPER BILL PHOTO MODAL -->
+  <div id="photoModal" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4" role="dialog" aria-modal="true" aria-labelledby="modalPhotoTitle">
+    <div class="flex items-center justify-between text-white gap-3">
+      <span id="modalPhotoTitle" class="text-lg font-bold">Saved Paper Bill</span>
+      <button
+        type="button"
+        onclick="closeFullscreenPhoto()"
+        class="min-h-[48px] px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-base"
+      >
+        Close
+      </button>
+    </div>
+    <div class="flex-1 flex items-center justify-center overflow-auto py-3">
+      <img id="modalPhotoImg" src="" alt="Full screen paper bill" class="max-w-full max-h-[82vh] object-contain rounded-xl" />
+    </div>
+  </div>
+
+  <!-- LARGE ACCESSIBLE TOAST -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[90%] bg-slate-900 text-white font-bold text-base px-5 py-3.5 rounded-2xl shadow-xl border-2 border-green-500 text-center"
+  ></div>
+
   <script>
-    // Sample 2026 Historical Dataset from the Park Statements
-    const HISTORICAL_DATA = {
-      'Jan-26': { days: 31, prev: 3291.03, pres: 3899.96, rate: 0.271, standing: 16.20, capacity: 24.80, vatRate: 5, status: 'PAID', date: '02/11/2026', note: '100 kVA cap' },
-      'Feb-26': { days: 28, prev: 3899.96, pres: 4081.00, rate: 0.271, standing: 14.63, capacity: 22.40, vatRate: 5, status: 'PAID', date: '02/11/2026', note: '100 kVA cap' },
-      'Mar-26': { days: 31, prev: 4081.00, pres: 4316.00, rate: 0.271, standing: 16.20, capacity: 24.80, vatRate: 5, status: 'PAID', date: '02/11/2026', note: '100 kVA cap' },
-      'Apr-26': { days: 30, prev: 4316.00, pres: 4543.00, rate: 0.271, standing: 15.68, capacity: 24.00, vatRate: 5, status: 'PAID', date: '02/11/2026', note: '100 kVA cap' },
-      'May-26': { days: 31, prev: 4543.00, pres: 4726.00, rate: 0.248, standing: 14.92, capacity: 3.80, vatRate: 5, status: 'PAID', date: '02/11/2026', note: 'Cap dropped to 15 kVA' },
-      'Jun-26': { days: 30, prev: 4726.00, pres: 5082.00, rate: 0.248, standing: 14.44, capacity: 3.68, vatRate: 5, status: 'PAID', date: '02/11/2026', note: '15 kVA cap' },
-      'Jul-26': { days: 31, prev: 5082.00, pres: 5405.00, rate: 0.248, standing: 14.92, capacity: 3.80, vatRate: 5, status: 'BILLED', date: '02/11/2026', note: '5% VAT charged' },
-      'Aug-26': { days: 31, prev: 5405.00, pres: 5739.00, rate: 0.248, standing: 14.92, capacity: 3.80, vatRate: 5, status: 'BILLED', date: '02/11/2026', note: '5% VAT charged' },
-      'Sep-26': { days: 30, prev: 5739.00, pres: 5986.00, rate: 0.248, standing: 14.44, capacity: 3.68, vatRate: 5, status: 'BILLED', date: '02/11/2026', note: '5% VAT charged' },
-      'Oct-26': { days: 31, prev: 5986.00, pres: 6490.00, rate: 0.248, standing: 14.92, capacity: 3.80, vatRate: 5, status: 'BILLED', date: '02/11/2026', note: 'Charged £150.90 (+£7.19 VAT Overcharge)' },
-      'Nov-26': { days: 30, prev: 6490.00, pres: 6650.00, rate: 0.248, standing: 14.44, capacity: 3.68, vatRate: 0, status: 'PENDING', date: '07/11/2026', note: 'Current In-Progress (0% VAT)' }
-    };
+    const DEFAULT_UNIT_RATE = 0.248;
+    const DEFAULT_VAT_RATE = 5;
+    const DAILY_STANDING_SHARE = 8.181 / 17;
+    const DAILY_CAPACITY_SHARE = (15 * 13.90) / 1700;
 
-    let activeMonthKey = 'Nov-26';
+    const STORAGE_HOUSE_KEY = 'hallforest_my_house';
+    const STORAGE_LARGE_TEXT_KEY = 'hallforest_large_text';
+    const STORAGE_RATES_KEY = 'hallforest_rates_v2';
 
-    const inputs = [
-      'inParkName', 'inHouseNo', 'inResidentName', 
-      'inPeriod', 'inDays', 'inPrevReading', 'inPresReading', 
-      'inUnitRate', 'inStandingCharge', 'inCapacityCharge', 
-      'inVatRate', 'inPaymentStatus', 'inPaymentDate', 'inPaymentMethod'
+    const MONTH_NAMES = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    const SHORT_MONTHS = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
     ];
 
-    function renderMonthTabs() {
-      const container = document.getElementById('monthTabs');
-      container.innerHTML = '';
-      Object.keys(HISTORICAL_DATA).forEach(key => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const isActive = (key === activeMonthKey);
-        const isOct = (key === 'Oct-26');
-        const isNov = (key === 'Nov-26');
+    let ratesState = {
+      unitRate: DEFAULT_UNIT_RATE,
+      vatRate: DEFAULT_VAT_RATE,
+      daysOverride: null,
+      standingOverride: null,
+      capacityOverride: null
+    };
 
-        let extraClass = 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300';
-        if (isActive) {
-          extraClass = 'bg-emerald-700 text-white font-bold ring-2 ring-emerald-500 shadow-sm';
-        } else if (isOct) {
-          extraClass = 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold';
-        } else if (isNov) {
-          extraClass = 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-bold';
+    let tesseractPromise = null;
+    let toastTimer = null;
+
+    function round2(num) {
+      return Math.round((num + Number.EPSILON) * 100) / 100;
+    }
+
+    function formatMoney(num) {
+      return '£' + round2(num).toFixed(2);
+    }
+
+    function formatNumberClean(num) {
+      if (num === null || num === undefined || num === '' || isNaN(num)) return '';
+      return String(parseFloat(Number(num).toFixed(2)));
+    }
+
+    function getDaysInMonth(ym) {
+      const parts = ym.split('-');
+      const year = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10);
+      if (!year || !month) return 30;
+      return new Date(year, month, 0).getDate();
+    }
+
+    function formatMonthName(ym) {
+      const parts = ym.split('-');
+      const year = parseInt(parts[0], 10);
+      const monthIdx = parseInt(parts[1], 10) - 1;
+      if (monthIdx < 0 || monthIdx > 11 || isNaN(year)) return ym;
+      return `${MONTH_NAMES[monthIdx]} ${year}`;
+    }
+
+    function legacyKeyForMonth(ym) {
+      const parts = ym.split('-');
+      if (parts.length !== 2) return null;
+      const yearShort = parts[0].slice(-2);
+      const monthIdx = parseInt(parts[1], 10) - 1;
+      if (monthIdx < 0 || monthIdx > 11) return null;
+      return `${SHORT_MONTHS[monthIdx]}-${yearShort}`;
+    }
+
+    function normalizeMonthKey(key) {
+      if (/^\d{4}-\d{2}$/.test(key)) return key;
+      const m = key.match(/^([A-Za-z]{3})-(\d{2})$/);
+      if (!m) return null;
+      const idx = SHORT_MONTHS.findIndex(s => s.toLowerCase() === m[1].toLowerCase());
+      if (idx === -1) return null;
+      const monthNum = String(idx + 1).padStart(2, '0');
+      return `20${m[2]}-${monthNum}`;
+    }
+
+    function getPreviousMonthKey(ym) {
+      const parts = ym.split('-');
+      let year = parseInt(parts[0], 10);
+      let month = parseInt(parts[1], 10) - 1;
+      if (month < 1) {
+        month = 12;
+        year -= 1;
+      }
+      return `${year}-${String(month).padStart(2, '0')}`;
+    }
+
+    function getDefaultCalendarMonthKey() {
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      if (ym < '2026-01') return '2026-01';
+      if (ym > '2027-12') return '2027-12';
+      return ym;
+    }
+
+    function getHouseStorageKey(houseNo) {
+      return `hallforest_house_${houseNo}_bills`;
+    }
+
+    function loadHouseBills(houseNo) {
+      if (!houseNo) return {};
+      try {
+        const raw = localStorage.getItem(getHouseStorageKey(houseNo));
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveHouseBills(houseNo, data) {
+      if (!houseNo) return;
+      try {
+        localStorage.setItem(getHouseStorageKey(houseNo), JSON.stringify(data));
+      } catch (e) {
+        showToast('Could not save on this device (storage may be full).');
+      }
+    }
+
+    function getRecordForMonth(allData, ym) {
+      if (allData[ym]) return allData[ym];
+      const legacy = legacyKeyForMonth(ym);
+      if (legacy && allData[legacy]) return allData[legacy];
+      return null;
+    }
+
+    function computeBillValues({ prev, pres, days, unitRate, vatRate, standingOverride, capacityOverride }) {
+      const standing = standingOverride !== null && !isNaN(standingOverride)
+        ? round2(standingOverride)
+        : round2(days * DAILY_STANDING_SHARE);
+      const capacity = capacityOverride !== null && !isNaN(capacityOverride)
+        ? round2(capacityOverride)
+        : round2(days * DAILY_CAPACITY_SHARE);
+      const fixedTotal = round2(standing + capacity);
+
+      const hasBoth = prev !== null && pres !== null && !isNaN(prev) && !isNaN(pres);
+      const isLower = hasBoth && pres < prev;
+      const isValid = hasBoth && prev >= 0 && pres >= prev;
+
+      const units = isValid ? Math.max(0, pres - prev) : 0;
+      const unitsCost = isValid ? round2(units * unitRate) : 0;
+      const subTotal = round2(unitsCost + fixedTotal);
+      const vatAmount = round2(subTotal * (vatRate / 100));
+      const total = round2(subTotal + vatAmount);
+
+      return {
+        isValid,
+        isLower,
+        units,
+        unitsCost,
+        standing,
+        capacity,
+        fixedTotal,
+        subTotal,
+        vatAmount,
+        total
+      };
+    }
+
+    function loadSavedRates() {
+      try {
+        const raw = localStorage.getItem(STORAGE_RATES_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.unitRate === 'number' && !isNaN(parsed.unitRate)) ratesState.unitRate = parsed.unitRate;
+          if (typeof parsed.vatRate === 'number' && !isNaN(parsed.vatRate)) ratesState.vatRate = parsed.vatRate;
+          if (typeof parsed.daysOverride === 'number' && !isNaN(parsed.daysOverride)) ratesState.daysOverride = parsed.daysOverride;
+          if (typeof parsed.standingOverride === 'number' && !isNaN(parsed.standingOverride)) ratesState.standingOverride = parsed.standingOverride;
+          if (typeof parsed.capacityOverride === 'number' && !isNaN(parsed.capacityOverride)) ratesState.capacityOverride = parsed.capacityOverride;
+        }
+      } catch (e) { }
+    }
+
+    function persistRates() {
+      try {
+        localStorage.setItem(STORAGE_RATES_KEY, JSON.stringify(ratesState));
+      } catch (e) { }
+    }
+
+    function syncRateInputsToMonth() {
+      const ym = document.getElementById('selMonth').value;
+      const autoDays = getDaysInMonth(ym);
+      const days = ratesState.daysOverride !== null ? ratesState.daysOverride : autoDays;
+      const standing = ratesState.standingOverride !== null
+        ? ratesState.standingOverride
+        : round2(days * DAILY_STANDING_SHARE);
+      const capacity = ratesState.capacityOverride !== null
+        ? ratesState.capacityOverride
+        : round2(days * DAILY_CAPACITY_SHARE);
+
+      document.getElementById('inUnitRate').value = ratesState.unitRate;
+      document.getElementById('inVatRate').value = ratesState.vatRate;
+      document.getElementById('inDays').value = days;
+      document.getElementById('inStanding').value = standing.toFixed(2);
+      document.getElementById('inCapacity').value = capacity.toFixed(2);
+    }
+
+    function populateSelectors() {
+      const selHouse = document.getElementById('selHouse');
+      selHouse.innerHTML = '<option value="">Choose your house (1 to 17)</option>';
+      for (let i = 1; i <= 17; i++) {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `House ${i}`;
+        selHouse.appendChild(opt);
+      }
+
+      const selMonth = document.getElementById('selMonth');
+      selMonth.innerHTML = '';
+      for (let y = 2026; y <= 2027; y++) {
+        for (let m = 1; m <= 12; m++) {
+          const ym = `${y}-${String(m).padStart(2, '0')}`;
+          const opt = document.createElement('option');
+          opt.value = ym;
+          opt.textContent = formatMonthName(ym);
+          selMonth.appendChild(opt);
+        }
+      }
+
+      selMonth.value = getDefaultCalendarMonthKey();
+
+      const savedHouse = localStorage.getItem(STORAGE_HOUSE_KEY);
+      if (savedHouse && parseInt(savedHouse, 10) >= 1 && parseInt(savedHouse, 10) <= 17) {
+        selHouse.value = savedHouse;
+      }
+    }
+
+    function applyLargeTextPreference() {
+      const isLarge = localStorage.getItem(STORAGE_LARGE_TEXT_KEY) === '1';
+      document.documentElement.classList.toggle('large-text', isLarge);
+      const btn = document.getElementById('btnLargeText');
+      const lbl = document.getElementById('btnLargeTextLabel');
+      btn.setAttribute('aria-pressed', isLarge ? 'true' : 'false');
+      lbl.textContent = isLarge ? 'Normal Text' : 'Larger Text';
+    }
+
+    function toggleLargeText() {
+      const next = !document.documentElement.classList.contains('large-text');
+      localStorage.setItem(STORAGE_LARGE_TEXT_KEY, next ? '1' : '0');
+      applyLargeTextPreference();
+    }
+
+    function onHouseChange() {
+      const houseVal = document.getElementById('selHouse').value;
+      if (houseVal) {
+        localStorage.setItem(STORAGE_HOUSE_KEY, houseVal);
+      }
+      loadSelectedMonthState();
+      renderHistoryList();
+    }
+
+    function onMonthChange() {
+      syncRateInputsToMonth();
+      loadSelectedMonthState();
+    }
+
+    function loadSelectedMonthState() {
+      const houseVal = document.getElementById('selHouse').value;
+      const houseNo = houseVal ? parseInt(houseVal, 10) : null;
+      const ym = document.getElementById('selMonth').value;
+      const prevYm = getPreviousMonthKey(ym);
+
+      document.getElementById('vaultMonthLabel').textContent = formatMonthName(ym);
+      document.getElementById('historyHouseLabel').textContent = houseNo ? `House ${houseNo}` : 'your house';
+
+      const prevInput = document.getElementById('inPrev');
+      const presInput = document.getElementById('inPres');
+      const autoNote = document.getElementById('prevAutoNote');
+
+      autoNote.classList.add('hidden');
+      autoNote.textContent = '';
+
+      if (houseNo) {
+        const allData = loadHouseBills(houseNo);
+        const rec = getRecordForMonth(allData, ym);
+        const prevRec = getRecordForMonth(allData, prevYm);
+        const hasSavedReadings = rec && (Number(rec.prev) > 0 || Number(rec.pres) > 0);
+        const hasPrevReading = prevRec && Number(prevRec.pres) > 0;
+
+        if (hasSavedReadings && rec.prev !== undefined && rec.prev !== null && rec.prev !== '') {
+          prevInput.value = formatNumberClean(rec.prev);
+        } else if (hasPrevReading) {
+          prevInput.value = formatNumberClean(prevRec.pres);
+          autoNote.textContent = `Copied from your ${formatMonthName(prevYm)} reading`;
+          autoNote.classList.remove('hidden');
+        } else {
+          prevInput.value = '';
         }
 
-        btn.className = `px-3 py-1.5 rounded-xl text-xs transition active:scale-95 flex items-center gap-1 ${extraClass}`;
-        btn.innerHTML = `<span>${key}</span>${isOct ? ' <span class="text-[9px] bg-red-600 text-white px-1 rounded">Audit</span>' : ''}${isNov ? ' <span class="text-[9px] bg-emerald-800 text-white px-1 rounded">Live</span>' : ''}`;
-        btn.onclick = () => loadMonth(key);
+        if (hasSavedReadings && rec.pres !== undefined && rec.pres !== null && rec.pres !== '') {
+          presInput.value = formatNumberClean(rec.pres);
+        } else {
+          presInput.value = '';
+        }
+
+        updatePaperPhotoUI(rec && rec.photo ? rec.photo : null);
+      } else {
+        updatePaperPhotoUI(null);
+      }
+
+      recalculateAndRender(false);
+    }
+
+    function onReadingsInput() {
+      recalculateAndRender(true);
+    }
+
+    function onRatesInput() {
+      const unitRate = parseFloat(document.getElementById('inUnitRate').value);
+      const vatRate = parseFloat(document.getElementById('inVatRate').value);
+      ratesState.unitRate = !isNaN(unitRate) && unitRate >= 0 ? unitRate : DEFAULT_UNIT_RATE;
+      ratesState.vatRate = !isNaN(vatRate) && vatRate >= 0 ? vatRate : DEFAULT_VAT_RATE;
+      persistRates();
+      recalculateAndRender(true);
+    }
+
+    function onDaysInput() {
+      const daysVal = parseInt(document.getElementById('inDays').value, 10);
+      const ym = document.getElementById('selMonth').value;
+      const autoDays = getDaysInMonth(ym);
+      if (!isNaN(daysVal) && daysVal >= 1 && daysVal !== autoDays) {
+        ratesState.daysOverride = daysVal;
+      } else {
+        ratesState.daysOverride = null;
+      }
+      ratesState.standingOverride = null;
+      ratesState.capacityOverride = null;
+      persistRates();
+      syncRateInputsToMonth();
+      recalculateAndRender(true);
+    }
+
+    function onFeeOverrideInput() {
+      const st = parseFloat(document.getElementById('inStanding').value);
+      const cap = parseFloat(document.getElementById('inCapacity').value);
+      ratesState.standingOverride = !isNaN(st) && st >= 0 ? st : null;
+      ratesState.capacityOverride = !isNaN(cap) && cap >= 0 ? cap : null;
+      persistRates();
+      recalculateAndRender(true);
+    }
+
+    function resetParkDefaults() {
+      ratesState = {
+        unitRate: DEFAULT_UNIT_RATE,
+        vatRate: DEFAULT_VAT_RATE,
+        daysOverride: null,
+        standingOverride: null,
+        capacityOverride: null
+      };
+      localStorage.removeItem(STORAGE_RATES_KEY);
+      syncRateInputsToMonth();
+      recalculateAndRender(true);
+      showToast('✓ Park rates reset to defaults.');
+    }
+
+    function recalculateAndRender(shouldSave) {
+      const houseVal = document.getElementById('selHouse').value;
+      const houseNo = houseVal ? parseInt(houseVal, 10) : null;
+      const ym = document.getElementById('selMonth').value;
+
+      const rawPrev = document.getElementById('inPrev').value.trim();
+      const rawPres = document.getElementById('inPres').value.trim();
+      const prev = rawPrev === '' ? null : parseFloat(rawPrev);
+      const pres = rawPres === '' ? null : parseFloat(rawPres);
+
+      const days = ratesState.daysOverride !== null ? ratesState.daysOverride : getDaysInMonth(ym);
+
+      const calc = computeBillValues({
+        prev,
+        pres,
+        days,
+        unitRate: ratesState.unitRate,
+        vatRate: ratesState.vatRate,
+        standingOverride: ratesState.standingOverride,
+        capacityOverride: ratesState.capacityOverride
+      });
+
+      const summaryBox = document.getElementById('usageSummaryBox');
+      const emptyPrompt = document.getElementById('emptyBillPrompt');
+      const billDetails = document.getElementById('billDetails');
+
+      if (calc.isLower) {
+        summaryBox.className = 'rounded-xl p-4 border-2 border-amber-500 bg-amber-50 text-amber-950 text-base font-bold';
+        summaryBox.textContent = "Please check your numbers — Today's reading is lower than your old reading.";
+        summaryBox.classList.remove('hidden');
+
+        emptyPrompt.classList.remove('hidden');
+        billDetails.classList.add('hidden');
+        return;
+      }
+
+      if (!calc.isValid) {
+        summaryBox.classList.add('hidden');
+        emptyPrompt.classList.remove('hidden');
+        billDetails.classList.add('hidden');
+        return;
+      }
+
+      // Valid readings
+      summaryBox.className = 'rounded-xl p-4 border-2 border-green-700 bg-green-50 text-green-900 text-base font-extrabold';
+      summaryBox.textContent = `You used ${formatNumberClean(calc.units)} units (kWh)`;
+      summaryBox.classList.remove('hidden');
+
+      emptyPrompt.classList.add('hidden');
+      billDetails.classList.remove('hidden');
+
+      const penceLabel = (ratesState.unitRate * 100).toFixed(1).replace(/\.0$/, '') + 'p';
+      const vatLabel = formatNumberClean(ratesState.vatRate) || '0';
+
+      document.getElementById('recHouse').textContent = houseNo ? `House ${houseNo}` : 'Your Home';
+      document.getElementById('recMonthLabel').textContent = formatMonthName(ym);
+      document.getElementById('recDaysLabel').textContent = `${days} days`;
+
+      document.getElementById('recTotalNoVatHero').textContent = formatMoney(calc.subTotal);
+      document.getElementById('recWithVatHeroLabel').textContent = `Payment WITH ${vatLabel}% VAT`;
+      document.getElementById('recTotalWithVatHero').textContent = formatMoney(calc.total);
+      document.getElementById('recWithVatHeroSub').textContent = `Includes ${formatMoney(calc.vatAmount)} VAT`;
+      document.getElementById('recReadingsLine').textContent =
+        `Meter: ${formatNumberClean(prev)} → ${formatNumberClean(pres)} (${formatNumberClean(calc.units)} units)`;
+
+      document.getElementById('recUnitsSub').textContent = `${formatNumberClean(calc.units)} units × ${penceLabel}`;
+      document.getElementById('recUnitsCost').textContent = formatMoney(calc.unitsCost);
+
+      document.getElementById('recFixedTitle').textContent = `Park fixed charges (${days} days)`;
+      document.getElementById('recFixedSub').textContent = `Standing ${formatMoney(calc.standing)} + Supply ${formatMoney(calc.capacity)}`;
+      document.getElementById('recFixedCost').textContent = formatMoney(calc.fixedTotal);
+
+      document.getElementById('recTotalNoVatBottom').textContent = formatMoney(calc.subTotal);
+
+      const vatRow = document.getElementById('recVatRow');
+      vatRow.classList.remove('hidden');
+      document.getElementById('recVatTitle').textContent = `VAT (${vatLabel}%)`;
+      document.getElementById('recVatCost').textContent = formatMoney(calc.vatAmount);
+
+      document.getElementById('recTotalWithVatBottomLabel').textContent = `Total WITH ${vatLabel}% VAT`;
+      document.getElementById('recTotalWithVatBottom').textContent = formatMoney(calc.total);
+
+      if (shouldSave && houseNo) {
+        const allData = loadHouseBills(houseNo);
+        const existing = allData[ym] || getRecordForMonth(allData, ym) || {};
+        allData[ym] = {
+          ...existing,
+          prev,
+          pres,
+          units: calc.units,
+          subTotal: calc.subTotal,
+          total: calc.total,
+          vatRate: ratesState.vatRate,
+          updatedAt: new Date().toISOString()
+        };
+        saveHouseBills(houseNo, allData);
+        renderHistoryList();
+      }
+    }
+
+    function renderHistoryList() {
+      const houseVal = document.getElementById('selHouse').value;
+      const houseNo = houseVal ? parseInt(houseVal, 10) : null;
+      const container = document.getElementById('historyList');
+      container.innerHTML = '';
+
+      if (!houseNo) {
+        container.innerHTML = '<p class="text-base text-slate-600">Pick your house number in Step 1 to see your saved bills.</p>';
+        return;
+      }
+
+      const allData = loadHouseBills(houseNo);
+      const entries = [];
+      const seen = new Set();
+
+      Object.keys(allData).forEach(rawKey => {
+        const norm = normalizeMonthKey(rawKey) || rawKey;
+        if (seen.has(norm)) return;
+        seen.add(norm);
+        const rec = allData[norm] || allData[rawKey];
+        if (!rec) return;
+        if ((rec.prev || rec.pres || rec.photo)) {
+          entries.push({ key: norm, rec });
+        }
+      });
+
+      entries.sort((a, b) => b.key.localeCompare(a.key));
+
+      if (entries.length === 0) {
+        container.innerHTML = `<p class="text-base text-slate-600">No saved months yet for House ${houseNo}.</p>`;
+        return;
+      }
+
+      entries.forEach(({ key, rec }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full min-h-[56px] p-4 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-green-50 hover:border-green-700 text-left flex items-center justify-between gap-3 transition active:scale-[0.99]';
+        btn.onclick = () => {
+          const sel = document.getElementById('selMonth');
+          if ([...sel.options].some(o => o.value === key)) {
+            sel.value = key;
+            onMonthChange();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Loaded ${formatMonthName(key)}`);
+          }
+        };
+
+        const unitsText = rec.units !== undefined ? `${formatNumberClean(rec.units)} units` : 'Saved';
+        const photoBadge = rec.photo ? ' • 📷 Photo' : '';
+        let amountHtml = '';
+        if (typeof rec.subTotal === 'number' && typeof rec.total === 'number') {
+          amountHtml = `
+            <p class="text-lg font-black text-green-800">${formatMoney(rec.total)} with VAT</p>
+            <p class="text-sm font-bold text-slate-600">${formatMoney(rec.subTotal)} no VAT</p>
+          `;
+        } else if (typeof rec.total === 'number') {
+          amountHtml = `<p class="text-lg font-black text-green-800">${formatMoney(rec.total)}</p>`;
+        }
+
+        btn.innerHTML = `
+          <div>
+            <p class="text-base font-extrabold text-slate-900">${formatMonthName(key)}</p>
+            <p class="text-sm text-slate-600">${unitsText}${photoBadge}</p>
+          </div>
+          <div class="text-right shrink-0">${amountHtml}</div>
+        `;
         container.appendChild(btn);
       });
     }
 
-    function renderHistoryBars() {
-      const container = document.getElementById('historyBarsContainer');
-      container.innerHTML = '';
+    async function shareOrCopyBill() {
+      const emptyPrompt = document.getElementById('emptyBillPrompt');
+      if (!emptyPrompt.classList.contains('hidden')) {
+        showToast('Please enter your two meter numbers in Step 2 first.');
+        return;
+      }
 
-      Object.entries(HISTORICAL_DATA).forEach(([key, d]) => {
-        const units = Math.max(0, d.pres - d.prev);
-        const isCurrent = (key === activeMonthKey);
-        const isNov = (key === 'Nov-26');
-        const widthPct = Math.min(100, Math.max(10, (units / 650) * 100));
+      const houseVal = document.getElementById('selHouse').value;
+      const houseLabel = houseVal ? `House ${houseVal}` : 'My Home';
+      const ym = document.getElementById('selMonth').value;
+      const prev = formatNumberClean(parseFloat(document.getElementById('inPrev').value));
+      const pres = formatNumberClean(parseFloat(document.getElementById('inPres').value));
+      const units = document.getElementById('recUnitsSub').textContent.split(' units')[0];
+      const noVatTotal = document.getElementById('recTotalNoVatHero').textContent;
+      const withVatTotal = document.getElementById('recTotalWithVatHero').textContent;
+      const vatLabel = formatNumberClean(ratesState.vatRate) || '0';
 
-        let barColor = 'bg-slate-400';
-        if (key === 'Jan-26' || key === 'Oct-26') barColor = 'bg-amber-500';
-        if (isNov) barColor = 'bg-emerald-600';
+      const message =
+        `Hallforest Electricity — ${houseLabel} (${formatMonthName(ym)})\n` +
+        `Old reading: ${prev}\n` +
+        `New reading: ${pres}\n` +
+        `Units used: ${units} kWh\n` +
+        `Total WITHOUT VAT: ${noVatTotal}\n` +
+        `Total WITH ${vatLabel}% VAT: ${withVatTotal}`;
 
-        const row = document.createElement('div');
-        row.className = `p-1.5 rounded-lg transition cursor-pointer ${isCurrent ? 'bg-emerald-50 ring-1 ring-emerald-400' : 'hover:bg-slate-50'}`;
-        row.onclick = () => loadMonth(key);
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `Hallforest Electricity — ${houseLabel}`,
+            text: message
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
 
-        row.innerHTML = `
-          <div class="flex justify-between text-xs mb-0.5">
-            <span class="font-bold ${isCurrent ? 'text-emerald-900' : 'text-slate-700'}">${key} ${isNov ? '(In progress)' : ''}</span>
-            <span class="text-slate-600 font-medium">${units.toFixed(0)} kWh • <span class="font-bold text-slate-900">£${((units * d.rate) + d.standing + d.capacity).toFixed(2)}</span></span>
-          </div>
-          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden border border-slate-200">
-            <div class="${barColor} h-2.5 rounded-full transition-all duration-500" style="width: ${widthPct}%;"></div>
-          </div>
-        `;
-        container.appendChild(row);
+      try {
+        await navigator.clipboard.writeText(message);
+        showToast('✓ Bill summary copied! You can paste it into a message.');
+      } catch (err) {
+        alert(message);
+      }
+    }
+
+    function loadTesseract() {
+      if (typeof Tesseract !== 'undefined') return Promise.resolve();
+      if (tesseractPromise) return tesseractPromise;
+
+      tesseractPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        script.onload = () => resolve();
+        script.onerror = () => {
+          tesseractPromise = null;
+          reject(new Error('Could not load photo reader'));
+        };
+        document.head.appendChild(script);
       });
+      return tesseractPromise;
     }
 
-    function loadMonth(key) {
-      activeMonthKey = key;
-      const data = HISTORICAL_DATA[key];
-      if (!data) return;
-
-      document.getElementById('inPeriod').value = key;
-      document.getElementById('inDays').value = data.days;
-      document.getElementById('inPrevReading').value = data.prev;
-      document.getElementById('inPresReading').value = data.pres;
-      document.getElementById('inUnitRate').value = data.rate;
-      document.getElementById('inStandingCharge').value = data.standing;
-      document.getElementById('inCapacityCharge').value = data.capacity;
-      document.getElementById('inVatRate').value = data.vatRate;
-      document.getElementById('inPaymentStatus').value = data.status;
-      document.getElementById('inPaymentDate').value = data.date;
-
-      renderMonthTabs();
-      renderHistoryBars();
-      updateReceipt();
-    }
-
-    function updateReceipt() {
-      const parkName = document.getElementById('inParkName').value || 'Hallforest Hillhead Caravan Park';
-      const houseNo = document.getElementById('inHouseNo').value.trim() || 'Resident';
-      const resident = document.getElementById('inResidentName').value.trim() || 'Resident';
-      const period = document.getElementById('inPeriod').value || '-';
-      const days = parseFloat(document.getElementById('inDays').value) || 30;
-      
-      const prev = parseFloat(document.getElementById('inPrevReading').value) || 0;
-      const pres = parseFloat(document.getElementById('inPresReading').value) || 0;
-      const unitRate = parseFloat(document.getElementById('inUnitRate').value) || 0;
-      const standing = parseFloat(document.getElementById('inStandingCharge').value) || 0;
-      const capacity = parseFloat(document.getElementById('inCapacityCharge').value) || 0;
-      const vatRate = parseFloat(document.getElementById('inVatRate').value) || 0;
-      const payStatus = document.getElementById('inPaymentStatus').value;
-      const payDate = document.getElementById('inPaymentDate').value || '';
-      const payMethod = document.getElementById('inPaymentMethod').value;
-      const applyCredit = document.getElementById('applyVatCredit').checked && (period === 'Nov-26');
-
-      // Prevent negative spreadsheet glitches if reading is 0
-      const unitsUsed = Math.max(0, pres - prev);
-      const unitsCost = unitsUsed * unitRate;
-      const subTotal = unitsCost + standing + capacity;
-      const vatTotal = (subTotal * vatRate) / 100;
-      const creditDeduction = applyCredit ? 7.19 : 0.00;
-      const grandTotal = Math.max(0, subTotal + vatTotal - creditDeduction);
-
-      // Populate Live Receipt
-      document.getElementById('outParkName').textContent = parkName;
-      document.getElementById('outHouseNo').textContent = houseNo;
-      document.getElementById('outResident').textContent = resident;
-      document.getElementById('outPeriod').textContent = period;
-      document.getElementById('outDays').textContent = `${days} Days`;
-      document.getElementById('outDaysStand').textContent = days;
-
-      document.getElementById('outPresReading').textContent = pres.toFixed(2).replace(/\.00$/, '');
-      document.getElementById('outPrevReading').textContent = prev.toFixed(2).replace(/\.00$/, '');
-      document.getElementById('outUnitsUsed').textContent = unitsUsed.toFixed(2).replace(/\.00$/, '');
-      document.getElementById('outTableRate').textContent = unitRate.toFixed(3);
-      document.getElementById('outUnitRate').textContent = `£${unitRate.toFixed(3)} / kWh`;
-
-      document.getElementById('outUnitsCost').textContent = unitsCost.toFixed(2);
-      document.getElementById('outStanding').textContent = standing.toFixed(2);
-      document.getElementById('outCapacity').textContent = capacity.toFixed(2);
-      document.getElementById('outSubTotal').textContent = subTotal.toFixed(2);
-      document.getElementById('outVatRate').textContent = vatRate;
-      document.getElementById('outVatTotal').textContent = vatTotal.toFixed(2);
-      document.getElementById('outGrandTotal').textContent = grandTotal.toFixed(2);
-
-      // VAT Adjustment Row visibility on receipt
-      const vatAdjRow = document.getElementById('vatAdjustmentRow');
-      const sumCreditRow = document.getElementById('summaryCreditRow');
-      if (applyCredit) {
-        vatAdjRow.style.display = 'table-row';
-        sumCreditRow.style.display = 'flex';
-      } else {
-        vatAdjRow.style.display = 'none';
-        sumCreditRow.style.display = 'none';
-      }
-
-      document.getElementById('outPayMethod').textContent = payMethod;
-      document.getElementById('outReceiptDate').textContent = payDate;
-
-      // VAT Notice
-      const vatNoticeEl = document.getElementById('vatNotice');
-      if (vatRate === 0) {
-        vatNoticeEl.textContent = "✓ 0% VAT Active (Relief Period)";
-        vatNoticeEl.className = "text-emerald-700 font-bold";
-      } else {
-        vatNoticeEl.textContent = `Standard 5% VAT Applied: £${vatTotal.toFixed(2)}`;
-        vatNoticeEl.className = "text-slate-500 font-medium";
-      }
-
-      // Stamp presentation
-      const stampBox = document.getElementById('paidStampContainer');
-      const stampText = document.getElementById('outStampText');
-      const stampDate = document.getElementById('outStampDate');
-
-      if (payStatus === 'PAID') {
-        stampBox.style.visibility = 'visible';
-        stampText.textContent = 'PAID';
-        stampText.parentElement.className = "border-4 border-emerald-600 text-emerald-600 font-black rounded-xl px-5 py-2 text-center uppercase tracking-widest -rotate-6 select-none inline-block shadow-sm";
-        stampDate.textContent = payDate;
-      } else if (payStatus === 'BILLED') {
-        stampBox.style.visibility = 'visible';
-        stampText.textContent = 'BILLED';
-        stampText.parentElement.className = "border-4 border-slate-600 text-slate-600 font-black rounded-xl px-5 py-2 text-center uppercase tracking-widest -rotate-6 select-none inline-block shadow-sm";
-        stampDate.textContent = 'PAID 2/11/26';
-      } else {
-        stampBox.style.visibility = 'visible';
-        stampText.textContent = 'IN PROGRESS';
-        stampText.parentElement.className = "border-4 border-amber-600 text-amber-600 font-black rounded-xl px-5 py-2 text-center uppercase tracking-widest -rotate-6 select-none inline-block shadow-sm";
-        stampDate.textContent = 'ESTIMATE';
-      }
-
-      // Update badge
-      const badge = document.getElementById('usageBadge');
-      if (unitsUsed <= 250) {
-        badge.textContent = "🟢 Summer / Low Usage";
-        badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
-      } else if (unitsUsed <= 450) {
-        badge.textContent = "🟡 Moderate Usage";
-        badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800";
-      } else {
-        badge.textContent = "🟠 Winter Heating Spike";
-        badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-800";
-      }
-    }
-
-    function copyManagerNote() {
-      const msg = "Hi, regarding my October electricity bill: it included 5% VAT. As the 0% VAT rate took effect 1 October under UK law, I have deducted this VAT credit against the November statement. Thank you!";
-      navigator.clipboard.writeText(msg).then(() => {
-        const toast = document.getElementById('copiedToast');
-        toast.classList.remove('hidden');
-        setTimeout(() => toast.classList.add('hidden'), 3500);
-      }).catch(err => {
-        alert(msg);
-      });
-    }
-
-    // Handle Photo OCR Scanning with Smart Meter Candidate Filtering
     async function handleMeterPhoto(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -737,157 +1199,233 @@
       const previewImg = document.getElementById('ocrPreviewImg');
       const spinner = document.getElementById('ocrLoadingSpinner');
       const detectedInput = document.getElementById('ocrDetectedInput');
+      const candidatesWrap = document.getElementById('ocrCandidatesWrap');
       const candidatesList = document.getElementById('ocrCandidatesList');
 
       const objectUrl = URL.createObjectURL(file);
       previewImg.src = objectUrl;
-      modal.classList.remove('hidden');
+      detectedInput.value = '';
+      candidatesList.innerHTML = '';
+      candidatesWrap.classList.add('hidden');
       spinner.classList.remove('hidden');
-      detectedInput.value = "";
-      candidatesList.innerHTML = "";
+      modal.classList.remove('hidden');
 
-      const prevReading = parseFloat(document.getElementById('inPrevReading').value) || 0;
+      const prevReading = parseFloat(document.getElementById('inPrev').value) || 0;
 
       try {
-        if (typeof Tesseract !== 'undefined') {
-          const result = await Tesseract.recognize(file, 'eng', {
-            logger: m => console.log(m)
+        await loadTesseract();
+        const result = await Tesseract.recognize(file, 'eng');
+        const text = (result && result.data && result.data.text) ? result.data.text : '';
+        const candidates = extractMeterCandidates(text, prevReading);
+
+        if (candidates.length > 0) {
+          candidatesWrap.classList.remove('hidden');
+          candidates.slice(0, 4).forEach((cand, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = idx === 0
+              ? 'min-h-[48px] px-4 py-2 rounded-xl bg-green-700 text-white font-extrabold text-lg shadow-sm'
+              : 'min-h-[48px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-900 font-bold text-lg';
+            btn.textContent = cand;
+            btn.onclick = () => {
+              detectedInput.value = cand;
+            };
+            candidatesList.appendChild(btn);
           });
-          
-          const text = result.data.text || '';
-          const lines = text.split('\n');
-          const candidateMap = new Map();
-
-          const ignoredNumbers = new Set([
-            '230', '240', '400', '415', '50', '60', '100', '15',
-            '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026', '2027'
-          ]);
-
-          lines.forEach(line => {
-            const lowerLine = line.toLowerCase();
-            const hasKwhContext = lowerLine.includes('kwh') || lowerLine.includes('kw') || lowerLine.includes('unit') || lowerLine.includes('total') || lowerLine.includes('read');
-
-            const words = line.split(/\s+/);
-            words.forEach(word => {
-              const cleanWord = word.replace(/^[^\w]+|[^\w]+$/g, '');
-              const normalized = cleanWord
-                .replace(/O/g, '0').replace(/o/g, '0')
-                .replace(/[Il|]/g, '1')
-                .replace(/[Ss]/g, '5')
-                .replace(/[Bb]/g, '8');
-
-              const matches = normalized.match(/\b\d{3,7}(?:\.\d{1,2})?\b/g);
-              if (matches) {
-                matches.forEach(m => {
-                  const numVal = parseFloat(m);
-                  if (isNaN(numVal) || ignoredNumbers.has(m) || numVal < 10) return;
-
-                  let score = 10;
-                  if (hasKwhContext) score += 60;
-                  
-                  if (prevReading > 0) {
-                    if (numVal >= prevReading && numVal <= prevReading + 3000) {
-                      score += 80;
-                    } else if (numVal >= prevReading) {
-                      score += 20;
-                    } else if (numVal < prevReading && numVal > (prevReading * 0.5)) {
-                      score -= 20;
-                    }
-                  }
-
-                  const intPart = m.split('.')[0];
-                  if (intPart.length >= 4 && intPart.length <= 6) {
-                    score += 25;
-                  }
-
-                  const existing = candidateMap.get(m) || 0;
-                  if (score > existing) {
-                    candidateMap.set(m, score);
-                  }
-                });
-              }
-            });
-          });
-
-          const sortedCandidates = Array.from(candidateMap.entries())
-            .sort((a, b) => b[1] - a[1])
-            .map(entry => entry[0]);
-
-          if (sortedCandidates.length > 0) {
-            sortedCandidates.slice(0, 5).forEach((cand, idx) => {
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              const isTop = idx === 0;
-              btn.className = isTop
-                ? "bg-emerald-600 hover:bg-emerald-700 text-white font-black px-4 py-2 rounded-xl text-base shadow-md transition active:scale-95 flex items-center gap-1.5"
-                : "bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3 py-2 rounded-xl text-sm transition active:scale-95 border border-slate-300";
-              
-              btn.innerHTML = isTop
-                ? `<span>⭐ ${cand}</span> <span class="text-[10px] bg-emerald-800/60 px-1.5 py-0.5 rounded text-emerald-100">Recommended</span>`
-                : `<span>${cand}</span>`;
-
-              btn.onclick = () => selectCandidate(cand);
-              candidatesList.appendChild(btn);
-            });
-
-            detectedInput.value = sortedCandidates[0];
-          } else {
-            const fallbackDigits = (text.replace(/\D/g, '') || '').slice(0, 5);
-            detectedInput.value = fallbackDigits || document.getElementById('inPresReading').value || "6650";
-            candidatesList.innerHTML = `<p class="text-xs text-amber-700">No clear dial match found automatically. Please enter your reading below:</p>`;
-          }
-
-        } else {
-          detectedInput.value = document.getElementById('inPresReading').value || "6650";
+          detectedInput.value = candidates[0];
         }
       } catch (err) {
-        console.warn("OCR Scan note:", err);
-        detectedInput.value = document.getElementById('inPresReading').value || "6650";
+        // Fallback: user still sees crisp photo preview and can type number into large box
       } finally {
         spinner.classList.add('hidden');
       }
     }
 
-    function selectCandidate(val) {
-      document.getElementById('ocrDetectedInput').value = val;
-      const pills = document.querySelectorAll('#ocrCandidatesList button');
-      pills.forEach(p => {
-        if (p.textContent.includes(val)) {
-          p.classList.add('ring-2', 'ring-emerald-500', 'ring-offset-1');
-        } else {
-          p.classList.remove('ring-2', 'ring-emerald-500', 'ring-offset-1');
-        }
+    function extractMeterCandidates(text, prevReading) {
+      const ignored = new Set([
+        '230', '240', '400', '415', '50', '60', '100', '15',
+        '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026', '2027', '2028'
+      ]);
+      const candidateMap = new Map();
+      const lines = text.split('\n');
+
+      lines.forEach(line => {
+        const lower = line.toLowerCase();
+        const hasContext = lower.includes('kwh') || lower.includes('kw') || lower.includes('unit') || lower.includes('total') || lower.includes('read');
+        line.split(/\s+/).forEach(word => {
+          const clean = word.replace(/^[^\w]+|[^\w]+$/g, '');
+          const norm = clean
+            .replace(/O/g, '0').replace(/o/g, '0')
+            .replace(/[Il|]/g, '1')
+            .replace(/[Ss]/g, '5')
+            .replace(/[Bb]/g, '8');
+
+          const matches = norm.match(/\b\d{3,7}(?:\.\d{1,2})?\b/g);
+          if (!matches) return;
+
+          matches.forEach(m => {
+            const num = parseFloat(m);
+            if (isNaN(num) || ignored.has(m) || num < 10) return;
+
+            let score = 10;
+            if (hasContext) score += 60;
+            if (prevReading > 0) {
+              if (num >= prevReading && num <= prevReading + 3000) score += 80;
+              else if (num >= prevReading) score += 20;
+              else if (num < prevReading) score -= 25;
+            }
+            const intLen = m.split('.')[0].length;
+            if (intLen >= 4 && intLen <= 6) score += 25;
+
+            const existing = candidateMap.get(m);
+            if (existing === undefined || score > existing) {
+              candidateMap.set(m, score);
+            }
+          });
+        });
       });
+
+      return Array.from(candidateMap.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(e => e[0]);
     }
 
     function closeOcrModal() {
       document.getElementById('ocrModal').classList.add('hidden');
-      document.getElementById('meterPhotoInput').value = "";
+      document.getElementById('meterPhotoInput').value = '';
     }
 
     function confirmOcrReading() {
       const val = parseFloat(document.getElementById('ocrDetectedInput').value);
-      if (!isNaN(val) && val > 0) {
-        document.getElementById('inPresReading').value = val;
-        updateReceipt();
+      if (isNaN(val) || val < 0) {
+        showToast('Please enter a valid meter number.');
+        return;
       }
+      document.getElementById('inPres').value = formatNumberClean(val);
       closeOcrModal();
+      recalculateAndRender(true);
+      showToast('✓ Meter reading updated!');
     }
 
-    // Attach real-time input listeners
-    inputs.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.addEventListener('input', updateReceipt);
-        el.addEventListener('change', updateReceipt);
-      }
-    });
+    function handlePaperBillPhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
 
-    // Run on load
+      const houseVal = document.getElementById('selHouse').value;
+      if (!houseVal) {
+        showToast('Please pick your house number in Step 1 first.');
+        event.target.value = '';
+        return;
+      }
+
+      const houseNo = parseInt(houseVal, 10);
+      const ym = document.getElementById('selMonth').value;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 900;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+
+          const allData = loadHouseBills(houseNo);
+          const existing = allData[ym] || getRecordForMonth(allData, ym) || {};
+          allData[ym] = { ...existing, photo: dataUrl };
+          saveHouseBills(houseNo, allData);
+          updatePaperPhotoUI(dataUrl);
+          renderHistoryList();
+          showToast('✓ Paper bill photo saved on this phone.');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function updatePaperPhotoUI(dataUrl) {
+      const box = document.getElementById('paperPhotoPreviewBox');
+      const img = document.getElementById('paperPhotoImg');
+      const btnDel = document.getElementById('btnDeletePaperPhoto');
+
+      if (dataUrl) {
+        img.src = dataUrl;
+        box.classList.remove('hidden');
+        btnDel.classList.remove('hidden');
+      } else {
+        img.src = '';
+        box.classList.add('hidden');
+        btnDel.classList.add('hidden');
+      }
+    }
+
+    function deletePaperBillPhoto() {
+      if (!confirm('Remove the saved paper bill photo for this month?')) return;
+      const houseVal = document.getElementById('selHouse').value;
+      if (!houseVal) return;
+      const houseNo = parseInt(houseVal, 10);
+      const ym = document.getElementById('selMonth').value;
+      const allData = loadHouseBills(houseNo);
+
+      if (allData[ym]) {
+        delete allData[ym].photo;
+      }
+      const legacy = legacyKeyForMonth(ym);
+      if (legacy && allData[legacy]) {
+        delete allData[legacy].photo;
+      }
+      saveHouseBills(houseNo, allData);
+      updatePaperPhotoUI(null);
+      renderHistoryList();
+      showToast('Photo removed.');
+    }
+
+    function openFullscreenPhoto() {
+      const src = document.getElementById('paperPhotoImg').src;
+      if (!src) return;
+      const houseVal = document.getElementById('selHouse').value;
+      const ym = document.getElementById('selMonth').value;
+      document.getElementById('modalPhotoTitle').textContent =
+        `${houseVal ? 'House ' + houseVal + ' • ' : ''}${formatMonthName(ym)}`;
+      document.getElementById('modalPhotoImg').src = src;
+      document.getElementById('photoModal').classList.remove('hidden');
+    }
+
+    function closeFullscreenPhoto() {
+      document.getElementById('photoModal').classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3200);
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
-      renderMonthTabs();
-      renderHistoryBars();
-      loadMonth('Nov-26');
+      applyLargeTextPreference();
+      loadSavedRates();
+      populateSelectors();
+      syncRateInputsToMonth();
+      loadSelectedMonthState();
+      renderHistoryList();
     });
   </script>
 </body>
